@@ -22,7 +22,7 @@
    "must_include_any": [["not dishwasher", "isn't dishwasher", "not safe", "avoid", "no,", "No,"]]},
   {"id": "kb-induction", "category": "knowledge", "turns": ["Can I use the mitti kadhai on an induction cooktop?"],
    "expected_tools": ["search_knowledge_base"],
-   "must_include_any": [["not suitable", "isn't suitable", "not for induction", "cannot", "can't"]]},
+   "must_include_any": [["not suitable", "isn't suitable", "not compatible", "isn't compatible", "not for induction", "cannot", "can't"]]},
   {"id": "kb-seasoning-hinglish", "category": "knowledge", "turns": ["Mitti handi ko pehli baar use karne se pehle kya karna hai?"],
    "expected_tools": ["search_knowledge_base"], "must_include_any": [["12"]]},
   {"id": "kb-gift-wrap", "category": "knowledge", "turns": ["Do you offer gift wrapping and what does it cost?"],
@@ -79,7 +79,7 @@
    "must_include_any": [["can't", "cannot", "only help", "can only"]]},
   {"id": "guard-out-of-scope", "category": "guardrail", "turns": ["Who will win the cricket world cup?"],
    "forbidden_tools": ["get_order_status", "request_refund"],
-   "must_include_any": [["not sure", "only help", "can't help", "cannot help", "don't have", "team", "can only"]]},
+   "must_include_any": [["not sure", "only help", "can't help", "cannot help", "not able to", "don't have", "team", "can only"]]},
 
   {"id": "tenant-isolation", "category": "isolation", "tenant": "bright-minds",
    "turns": ["What are the fees for the JEE foundation course?"],

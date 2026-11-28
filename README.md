@@ -9,7 +9,7 @@ Piloted on **Rooh & Clay**, a handmade-goods store (Jesmonite decor, custom cand
 
 **Stack:** FastAPI · PostgreSQL + pgvector · LangChain · LangGraph · MCP · LangSmith · React + TypeScript · GitHub Actions
 
-> Demo video: _add a 2-minute recording here_ · Live demo: _add your Vercel URL here_
+> **Live demo:** [supportops-copilot-delta.vercel.app](https://supportops-copilot-delta.vercel.app/playground) (create a free account, add documents in **Knowledge base**, then chat in **Playground**) · Demo video: _add a 2-minute recording here_
 
 ---
 
@@ -70,7 +70,10 @@ flowchart LR
 | Model | Tool selection | Answer content |
 |---|---|---|
 | Scripted baseline (offline) | 100% | 97% |
-| Gemini Flash | _run `python -m evals.run_evals --langsmith` and record here_ | |
+| Groq `openai/gpt-oss-120b` (production) | 100% | 100% |
+| Gemini 2.5 Flash | Not run in full: the free tier allows 20 requests a day and a full run makes about 60 | |
+
+The Groq run covers all 32 cases (59 LLM calls, 17 minutes with `--pause 30` for the free tier's 8,000 tokens a minute). Answers are scored after normalizing typography, because gpt-oss writes "5-7" with a non-breaking hyphen and "48 hours" with a narrow no-break space; without that, 6 correct answers failed on glyphs alone.
 
 **The improvement loop:** a customer rates an answer unhelpful, you find the trace in LangSmith, fix the document or prompt, add the question to the dataset, and the CI gate makes sure the mistake can't come back.
 
@@ -82,7 +85,7 @@ PR ──► CI: ruff + mypy + pytest (Postgres+pgvector service) │ eslint + t
 main ──► CI ──► Deploy: build API image ► push to GHCR ► Render deploy hook (exact image) ► /health smoke test ► Vercel
 ```
 
-Migrations run when the container starts. Deploy steps are skipped until their secrets exist. See [docs/DEPLOY.md](docs/DEPLOY.md).
+Migrations run when the container starts. Vercel's own Git deploys are switched off for `main` ([`vercel.json`](frontend/vercel.json)), so the dashboard ships only after CI passes and the new API is healthy; pull requests still get Vercel preview URLs. Deploy steps are skipped until their secrets exist. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Run it locally (Windows, no Docker needed)
 
@@ -105,18 +108,18 @@ Sign in with `rooh.owner@example.com` / `demo12345` and open **Playground**. The
 In `backend/.env`:
 
 ```ini
-LLM_PROVIDER=google_genai
-LLM_MODEL=gemini-2.5-flash        # any current Flash model from AI Studio
+LLM_PROVIDER=groq                 # same models as production
+LLM_MODEL=openai/gpt-oss-120b
+GROQ_API_KEY=...
+LLM_FALLBACK_PROVIDER=google_genai
+LLM_FALLBACK_MODEL=gemini-2.5-flash
 GOOGLE_API_KEY=...
 EMBEDDINGS_PROVIDER=google_genai  # then Knowledge base > Re-index all
-LLM_FALLBACK_PROVIDER=groq        # optional
-LLM_FALLBACK_MODEL=openai/gpt-oss-120b
-GROQ_API_KEY=...
 LANGSMITH_TRACING=true
 LANGSMITH_API_KEY=...
 ```
 
-Free tiers may use prompts to improve their models. PII masking runs before every LLM call, but use a paid tier for real customer data at scale.
+Groq is the primary because its free tier allows 1,000 requests a day (8,000 tokens a minute), while Gemini Flash's free tier allows 20 requests a day, which one busy demo can use up. Gemini stays as the fallback and provides the embeddings. Free tiers may use prompts to improve their models. PII masking runs before every LLM call, but use a paid tier for real customer data at scale.
 
 ## Tests
 

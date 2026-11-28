@@ -17,6 +17,7 @@ permissions:
 jobs:
   evals:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: backend
@@ -32,20 +33,23 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/supportops_eval
-      # Without a GOOGLE_API_KEY secret (e.g. PRs from forks) this falls back to the free
-      # scripted model, which still checks routing, tools and guardrails.
-      LLM_PROVIDER: ${{ secrets.GOOGLE_API_KEY != '' && 'google_genai' || 'scripted' }}
-      LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-flash' }}
+      # Same models as production: Groq first, Gemini as fallback. Without a GROQ_API_KEY secret
+      # (e.g. PRs from forks) this uses the free scripted model, which still checks routing,
+      # tools and guardrails. Gemini's free tier (20 requests/day) is too small to be primary here.
+      LLM_PROVIDER: ${{ secrets.GROQ_API_KEY != '' && 'groq' || 'scripted' }}
+      LLM_MODEL: ${{ vars.LLM_MODEL || 'openai/gpt-oss-120b' }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      LLM_FALLBACK_PROVIDER: ${{ secrets.GOOGLE_API_KEY != '' && 'google_genai' || '' }}
+      LLM_FALLBACK_MODEL: ${{ vars.LLM_FALLBACK_MODEL || 'gemini-2.5-flash' }}
       EMBEDDINGS_PROVIDER: ${{ secrets.GOOGLE_API_KEY != '' && 'google_genai' || 'hash' }}
       GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-      LLM_FALLBACK_PROVIDER: ${{ secrets.GROQ_API_KEY != '' && 'groq' || '' }}
-      LLM_FALLBACK_MODEL: ${{ vars.LLM_FALLBACK_MODEL || 'openai/gpt-oss-120b' }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      # Groq's free tier allows 8,000 tokens a minute, so space the cases out.
+      EVAL_PAUSE: ${{ secrets.GROQ_API_KEY != '' && (vars.EVAL_PAUSE || '30') || '0' }}
       LANGSMITH_TRACING: ${{ secrets.LANGSMITH_API_KEY != '' }}
       LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
       LANGSMITH_PROJECT: supportops-copilot-ci
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
@@ -55,10 +59,10 @@ jobs:
       - run: alembic upgrade head
       - name: Run golden dataset (gate)
         run: >-
-          python -m evals.run_evals --langsmith
+          python -m evals.run_evals --langsmith --pause "$EVAL_PAUSE"
           --min-tool ${{ vars.EVAL_MIN_TOOL || '0.9' }}
           --min-content ${{ vars.EVAL_MIN_CONTENT || '0.8' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: eval-results
