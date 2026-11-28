@@ -85,6 +85,10 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      # Baked into the JS at build time. Taken from the repo variable instead of `vercel pull`:
+      # Vercel's sensitive env vars (the default for new ones) come back empty from a pull, and
+      # an empty value makes the dashboard call its own domain (HTTP 405 on sign-in).
+      VITE_API_URL: ${{ vars.BACKEND_URL }}
     steps:
       - uses: actions/checkout@v7
         if: env.VERCEL_TOKEN != ''
@@ -97,6 +101,15 @@ jobs:
       - name: Build and deploy
         if: env.VERCEL_TOKEN != ''
         run: |
+          test -n "$VITE_API_URL" || { echo "::error::Set the BACKEND_URL repository variable"; exit 1; }
           npx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          # Replace whatever the pull wrote (possibly an empty sensitive value) with this run's URL.
+          env_file=.vercel/.env.production.local
+          touch "$env_file"
+          sed -i '/^VITE_API_URL=/d' "$env_file"
+          echo "VITE_API_URL=\"$VITE_API_URL\"" >> "$env_file"
           npx vercel@latest build --prod --token="$VERCEL_TOKEN"
+          # Never ship a dashboard that can't reach the API.
+          grep -rqF "$VITE_API_URL" .vercel/output/static \
+            || { echo "::error::$VITE_API_URL is not in the built JS; refusing to deploy"; exit 1; }
           npx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"

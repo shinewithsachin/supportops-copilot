@@ -49,7 +49,7 @@ Migrations run automatically when the container starts. To create your first acc
 ## 3. Dashboard: Vercel
 
 1. Import the GitHub repo and set **Root Directory** to `frontend` (framework: Vite).
-2. Environment variable: `VITE_API_URL=https://<your-api>.onrender.com` (no trailing slash).
+2. Environment variable: `VITE_API_URL=https://<your-api>.onrender.com` (no trailing slash). Vercel uses it for preview builds. Production builds in `deploy.yml` take the URL from the `BACKEND_URL` repo variable instead, because Vercel marks new variables as sensitive and `vercel pull` returns sensitive values empty. An empty value makes the dashboard call its own domain (sign-in fails with HTTP 405), so the workflow refuses to deploy a build that doesn't contain the API URL.
 3. [`frontend/vercel.json`](../frontend/vercel.json) switches off Vercel's own Git deploys for `main`, so production deploys come only from `deploy.yml`, after CI passes and the new API is healthy. Pull requests still get preview URLs. **Add the three Vercel secrets below before merging that file**, or `main` stops deploying the dashboard.
 4. IDs for the secrets:
    - `VERCEL_PROJECT_ID`: Project > Settings > General > **Project ID**
@@ -75,7 +75,7 @@ The deploy jobs use the **production** environment (GitHub creates it on the fir
 
 | Variable | Example |
 |---|---|
-| `BACKEND_URL` | `https://<your-api>.onrender.com` (smoke test) |
+| `BACKEND_URL` | `https://<your-api>.onrender.com` (smoke test, and the API URL baked into the production dashboard) |
 | `EVAL_MIN_TOOL`, `EVAL_MIN_CONTENT` | `0.9`, `0.8` (defaults if unset) |
 | `EVAL_PAUSE` | `30` seconds between eval cases (default), for Groq's 8,000 tokens/minute |
 | `LLM_MODEL`, `LLM_FALLBACK_MODEL` | override the eval models if needed |
