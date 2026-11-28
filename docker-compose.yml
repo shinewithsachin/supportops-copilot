@@ -1,0 +1,42 @@
+# Full stack with pgvector: docker compose up --build
+# Then seed demo data: docker compose exec backend python -m app.seed
+# Dashboard: http://localhost:8080  (API: http://localhost:8100/docs)
+
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: supportops
+      POSTGRES_PASSWORD: supportops
+      POSTGRES_DB: supportops
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supportops"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://supportops:supportops@db:5432/supportops
+      CORS_ORIGINS: '["http://localhost:8080"]'
+    ports:
+      - "8100:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

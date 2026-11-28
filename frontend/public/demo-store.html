@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rooh &amp; Clay (demo store)</title>
+    <style>
+      :root {
+        --bg: #faf7f2;
+        --ink: #2b2420;
+        --muted: #6f655c;
+        --card: #ffffff;
+        --line: #e8e1d7;
+        --chip: #efe8dd;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font-family: Georgia, "Times New Roman", serif; }
+      .sans { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .demo-bar { background: var(--ink); color: #f5efe6; font-size: 13px; line-height: 1.5; padding: 8px 16px; text-align: center; }
+      header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+      .logo { font-size: 24px; letter-spacing: 0.5px; }
+      nav a { margin-left: 18px; color: var(--muted); text-decoration: none; font-size: 15px; }
+      nav a:first-child { margin-left: 0; }
+      main { max-width: 960px; margin: 0 auto; padding: 0 24px 104px; }
+      .hero { padding: 48px 0 24px; }
+      .hero h1 { font-size: clamp(28px, 5vw, 44px); font-weight: normal; margin: 0 0 12px; }
+      .hero p { color: var(--muted); font-size: 17px; line-height: 1.6; max-width: 560px; margin: 0; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 16px 0 32px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+      .swatch { height: 120px; border-radius: 10px; margin-bottom: 14px; }
+      .card h3 { margin: 0 0 6px; font-weight: normal; font-size: 20px; }
+      .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+      .try { background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 18px 20px; color: var(--muted); font-size: 14px; line-height: 1.8; }
+      .try h2 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+      .try code { background: var(--chip); color: var(--ink); padding: 1px 6px; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar sans">
+      Demo store page: this is what a shopper sees. Click the chat bubble at the bottom right.
+    </div>
+
+    <header>
+      <div class="logo">Rooh &amp; Clay</div>
+      <nav class="sans">
+        <a href="#">Shila</a><a href="#">Lau</a><a href="#">Mrittika</a><a href="#">Track order</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Handmade for slow living</h1>
+        <p class="sans">Jesmonite decor, custom candles and mitti cookware, made by hand in small batches and shipped across India by Speed Post.</p>
+      </section>
+
+      <section class="grid">
+        <div class="card">
+          <div class="swatch" style="background: linear-gradient(135deg, #d9d4cc, #b9b2a7)"></div>
+          <h3>Shila</h3>
+          <p class="sans">Jesmonite coasters, trays and planters.</p>
+        </div>
+        <div class="card">
+          <div class="swatch" style="background: linear-gradient(135deg, #f1dcc0, #d9a86c)"></div>
+          <h3>Lau</h3>
+          <p class="sans">Custom soy candles in reusable jars.</p>
+        </div>
+        <div class="card">
+          <div class="swatch" style="background: linear-gradient(135deg, #c98b6b, #8e4f34)"></div>
+          <h3>Mrittika</h3>
+          <p class="sans">Mitti handis, kadhais and water pots.</p>
+        </div>
+      </section>
+
+      <section class="try sans">
+        <h2>Try asking the chat</h2>
+        <code>How do I season the mitti handi?</code> &middot;
+        <code>Where is my order RC-1042?</code> (then <code>4417</code>) &middot;
+        <code>My candle arrived cracked, order RC-1043, phone ending 2290</code> &middot;
+        <code>I want to talk to a real person</code>
+      </section>
+    </main>
+
+    <script>
+      // Load the widget exactly as a real store would with the snippet from Settings.
+      // Pass ?key=wk_... to show another business, for example on the deployed site.
+      (function () {
+        var key = new URLSearchParams(location.search).get("key") || "wk_demo_rooh_and_clay";
+        var s = document.createElement("script");
+        s.src = "/embed.js";
+        s.async = true;
+        s.setAttribute("data-widget-key", key);
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>
