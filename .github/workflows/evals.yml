@@ -58,7 +58,7 @@ jobs:
           python -m evals.run_evals --langsmith
           --min-tool ${{ vars.EVAL_MIN_TOOL || '0.9' }}
           --min-content ${{ vars.EVAL_MIN_CONTENT || '0.8' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: eval-results
