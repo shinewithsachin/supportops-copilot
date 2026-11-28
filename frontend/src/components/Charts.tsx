@@ -1,14 +1,47 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { formatCount } from "../lib/format";
 
-export function StatTile({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="card">
-      <div className="stat-label">{label}</div>
+interface StatTileProps {
+  label: string;
+  value: string;
+  note?: string;
+  /** In-app page with the records behind the number, e.g. "/inbox?filter=escalated". */
+  to?: string;
+  /** External page, opened in a new tab. */
+  href?: string;
+}
+
+export function StatTile({ label, value, note, to, href }: StatTileProps) {
+  const body = (
+    <>
+      <div className="stat-label">
+        {label}
+        {(to || href) && (
+          <span className="stat-go" aria-hidden="true">
+            {href ? "↗" : "→"}
+          </span>
+        )}
+      </div>
       <div className="stat-value">{value}</div>
       {note && <div className="stat-note">{note}</div>}
-    </div>
+    </>
   );
+  if (to) {
+    return (
+      <Link to={to} className="card stat-link">
+        {body}
+      </Link>
+    );
+  }
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className="card stat-link">
+        {body}
+      </a>
+    );
+  }
+  return <div className="card">{body}</div>;
 }
 
 interface DailyPoint {

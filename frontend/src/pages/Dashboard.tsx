@@ -50,15 +50,16 @@ export function Dashboard() {
       {summary.isError && <div className="error">Could not load analytics: {(summary.error as Error).message}</div>}
 
       <div className="grid grid-4">
-        <StatTile label="Conversations" value={a ? formatCount(a.conversations) : "-"} note={a ? `${formatCount(a.customer_messages)} customer messages` : undefined} />
-        <StatTile label="Resolved by AI" value={a ? formatPercent(a.ai_resolution_rate) : "-"} note={a ? `${a.escalated_conversations} escalated to the team` : undefined} />
-        <StatTile label="Pending refund approvals" value={a ? String(a.pending_refunds) : "-"} note={a ? `${a.open_tickets} open tickets` : undefined} />
-        <StatTile label="Helpful answers" value={a ? formatPercent(a.helpful_rate) : "-"} note={a ? `${a.feedback_count} ratings` : undefined} />
+        <StatTile label="Conversations" to="/inbox" value={a ? formatCount(a.conversations) : "-"} note={a ? `${formatCount(a.customer_messages)} customer messages` : undefined} />
+        <StatTile label="Resolved by AI" to="/inbox?filter=escalated" value={a ? formatPercent(a.ai_resolution_rate) : "-"} note={a ? `${a.escalated_conversations} escalated to the team` : undefined} />
+        <StatTile label="Pending refund approvals" to="/approvals" value={a ? String(a.pending_refunds) : "-"} note={a ? `${a.open_tickets} open tickets` : undefined} />
+        <StatTile label="Helpful answers" to="/inbox?filter=negative" value={a ? formatPercent(a.helpful_rate) : "-"} note={a ? `${a.feedback_count} ratings` : undefined} />
         <StatTile label="Average reply time" value={a ? formatMs(a.avg_latency_ms) : "-"} note={a ? `p95 ${formatMs(a.p95_latency_ms)}` : undefined} />
         <StatTile label="Tokens used" value={a ? formatCount(a.input_tokens + a.output_tokens) : "-"} note={a ? `est. $${a.estimated_cost_usd.toFixed(4)}` : undefined} />
         <StatTile label="Blocked prompt injections" value={a ? String(a.guardrail_blocks) : "-"} />
         <StatTile
           label="LangSmith tracing"
+          href={a?.tracing_enabled ? "https://smith.langchain.com" : undefined}
           value={a ? (a.tracing_enabled ? "On" : "Off") : "-"}
           note={a?.tracing_enabled ? `project ${a.langsmith_project}` : "set LANGSMITH_API_KEY to enable"}
         />

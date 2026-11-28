@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { StatusBadge } from "../components/StatusBadge";
 import { api } from "../lib/api";
 import { formatDate, formatMs, timeAgo, TOOL_NAMES } from "../lib/format";
@@ -16,7 +16,12 @@ const FILTERS = [
 export function Inbox() {
   const { conversationId } = useParams();
   const navigate = useNavigate();
-  const [filter, setFilter] = useState("");
+  // The filter lives in the URL (/inbox?filter=escalated) so dashboard tiles can link to it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get("filter") ?? "";
+  const filter = FILTERS.some((f) => f.key === requested) ? requested : "";
+  const query = filter ? `?filter=${filter}` : "";
+  const setFilter = (key: string) => setSearchParams(key ? { filter: key } : {}, { replace: true });
   const list = useQuery({
     queryKey: ["conversations", filter],
     queryFn: () =>
@@ -48,7 +53,7 @@ export function Inbox() {
             <button
               key={c.id}
               className={`conv-item ${c.id === conversationId ? "active" : ""}`}
-              onClick={() => navigate(`/inbox/${c.id}`)}
+              onClick={() => navigate(`/inbox/${c.id}${query}`)}
             >
               <div className="row" style={{ justifyContent: "space-between" }}>
                 <strong className="small">{c.customer_name ?? `Visitor ${c.id.slice(0, 6)}`}</strong>
