@@ -479,6 +479,33 @@ pre.snippet {
   margin-top: 2px;
 }
 
+/* Tiles that open the records behind the number. */
+.stat-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-link:hover {
+  border-color: var(--accent);
+}
+
+.stat-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.stat-go {
+  float: right;
+  color: var(--text-3);
+  transition: color 0.15s ease;
+}
+
+.stat-link:hover .stat-go {
+  color: var(--accent);
+}
+
 .chart {
   position: relative;
 }
