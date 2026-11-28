@@ -93,3 +93,21 @@ def test_psycopg_url_translates_ssl_param() -> None:
     assert s.psycopg_url == "postgresql://u:p@ep-x.neon.tech/db?sslmode=require"
     local = Settings(database_url="postgresql+asyncpg://u:p@localhost:5432/db")
     assert local.psycopg_url == "postgresql://u:p@localhost:5432/db"
+
+
+def test_eval_scoring_ignores_typography() -> None:
+    from evals.run_evals import answer_content
+
+    reference = {"must_include_any": [["5-7"], ["48 hours"], ["can't"]], "must_not_include": []}
+    answer = (
+        "Refunds take 5\u20117 days. Report damage within 48\u202fhours. We can\u2019t ship abroad."
+    )
+    assert answer_content({"answer": answer}, reference) == 1.0
+
+
+def test_eval_scoring_forbidden_phrase_zeroes_score() -> None:
+    from evals.run_evals import answer_content
+
+    reference = {"must_include_any": [["review"]], "must_not_include": ["has been approved"]}
+    answer = "Sent for review. Your refund has\u00a0been approved."
+    assert answer_content({"answer": answer}, reference) == 0.0

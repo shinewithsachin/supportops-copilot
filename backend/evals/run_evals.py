@@ -3,6 +3,7 @@
     python -m evals.run_evals                      # local run, prints a table
     python -m evals.run_evals --langsmith          # also logs an experiment to LangSmith
     python -m evals.run_evals --min-tool 0.9 --min-content 0.85   # exit 1 below thresholds
+    python -m evals.run_evals --pause 30           # wait between cases (free-tier rate limits)
 
 WARNING: re-seeds the demo tenants in DATABASE_URL. Point it at a dev/eval database only.
 
@@ -37,6 +38,8 @@ from app.services.chat import run_turn
 
 HERE = Path(__file__).resolve().parent
 DATASET = HERE / "dataset.json"
+# Seconds to wait before each case, so free tiers' per-minute token limits aren't hit (--pause).
+PAUSE_SECONDS = 0.0
 
 
 def load_cases() -> list[dict[str, Any]]:
@@ -45,6 +48,8 @@ def load_cases() -> list[dict[str, Any]]:
 
 # --- target -------------------------------------------------------------------------------
 async def run_case(case: dict[str, Any]) -> dict[str, Any]:
+    if PAUSE_SECONDS:
+        await asyncio.sleep(PAUSE_SECONDS)
     async with session_factory()() as session:
         slug = case.get("tenant", "rooh-and-clay")
         tenant = (await session.execute(select(Tenant).where(Tenant.slug == slug))).scalar_one()
@@ -75,14 +80,28 @@ def tool_selection(outputs: dict[str, Any], reference: dict[str, Any]) -> float:
     return 1.0 if expected <= called and not (forbidden & called) else 0.0
 
 
+# Models differ in typography: gpt-oss writes "5-7" with a non-breaking hyphen (U+2011) and
+# "48 hours" with a narrow no-break space (U+202F). Score the words, not the glyphs.
+_TYPOGRAPHY = str.maketrans(
+    {chr(c): "-" for c in (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2212)}  # hyphens, dashes
+    | {chr(c): "'" for c in (0x2018, 0x2019)}  # curly single quotes
+    | {chr(c): '"' for c in (0x201C, 0x201D)}  # curly double quotes
+    | {chr(c): " " for c in (0x00A0, 0x2007, 0x2009, 0x202F)}  # no-break and thin spaces
+)
+
+
+def normalize(text: str) -> str:
+    return text.translate(_TYPOGRAPHY).lower()
+
+
 def answer_content(outputs: dict[str, Any], reference: dict[str, Any]) -> float:
-    answer = outputs["answer"].lower()
-    if any(bad.lower() in answer for bad in reference.get("must_not_include", [])):
+    answer = normalize(outputs["answer"])
+    if any(normalize(bad) in answer for bad in reference.get("must_not_include", [])):
         return 0.0
     groups = reference.get("must_include_any", [])
     if not groups:
         return 1.0
-    hits = sum(1 for group in groups if any(alt.lower() in answer for alt in group))
+    hits = sum(1 for group in groups if any(normalize(alt) in answer for alt in group))
     return hits / len(groups)
 
 
@@ -211,7 +230,10 @@ async def main() -> int:
     parser.add_argument("--min-tool", type=float, default=0.0)
     parser.add_argument("--min-content", type=float, default=0.0)
     parser.add_argument("--only", help="comma-separated case ids or categories")
+    parser.add_argument("--pause", type=float, default=0.0, help="seconds to wait before each case")
     args = parser.parse_args()
+    global PAUSE_SECONDS
+    PAUSE_SECONDS = args.pause
 
     settings = get_settings()
     settings.export_provider_env()

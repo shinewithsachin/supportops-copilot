@@ -10,7 +10,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # typescript-eslint 8.x supports TypeScript < 6.1 only. Revisit when it supports 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    # One PR for all action bumps instead of one per action.
+    groups:
+      github-actions:
+        patterns: ["*"]

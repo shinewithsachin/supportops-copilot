@@ -55,10 +55,13 @@ export function Login() {
         <button className="btn btn-primary" disabled={busy}>
           {busy ? "Signing in..." : "Sign in"}
         </button>
-        <div className="demo-box">
-          Demo account (after <code>python -m app.seed</code>): <strong>rooh.owner@example.com</strong> /{" "}
-          <strong>demo12345</strong>
-        </div>
+        {/* Demo logins exist only where `python -m app.seed` ran, so show the hint in dev builds only. */}
+        {import.meta.env.DEV && (
+          <div className="demo-box">
+            Demo account (after <code>python -m app.seed</code>): <strong>rooh.owner@example.com</strong> /{" "}
+            <strong>demo12345</strong>
+          </div>
+        )}
         <p className="small muted" style={{ margin: 0 }}>
           New business? <Link to="/register">Create an account</Link>
         </p>
