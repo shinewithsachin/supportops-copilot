@@ -5,11 +5,14 @@
 
 A multi-tenant AI customer support copilot for small online businesses. It answers product and policy questions from the business's own documents, looks up orders after verifying the customer, raises refund requests that **a human must approve**, and escalates to the team with a ready-made summary.
 
-Piloted on **Rooh & Clay**, a handmade-goods store (Jesmonite decor, custom candles, mitti cookware) that ships with India Post Speed Post.
+**In production on [www.roohandclay.in](https://www.roohandclay.in)**, the store of Rooh & Clay, a handmade-goods brand (Jesmonite decor, custom candles, mitti cookware) that ships with India Post Speed Post. The chat bubble on every page of the store is this project's widget ([integration code](https://github.com/shinewithsachin/rooh-and-clay/blob/main/frontend/src/supportChat.ts)).
 
 **Stack:** FastAPI · PostgreSQL + pgvector · LangChain · LangGraph · MCP · LangSmith · React + TypeScript · GitHub Actions
 
-> **Live demo:** [supportops-copilot-delta.vercel.app](https://supportops-copilot-delta.vercel.app/playground) (create a free account, add documents in **Knowledge base**, then chat in **Playground**) · Demo video: _add a 2-minute recording here_
+| | |
+|---|---|
+| **Try it as a business** | [supportops-copilot-delta.vercel.app](https://supportops-copilot-delta.vercel.app/playground): create a free account, add documents in **Knowledge base**, then chat in **Playground** |
+| **See it as a customer** | [www.roohandclay.in](https://www.roohandclay.in): open the chat bubble and ask about a product, care instructions or delivery times |
 
 ---
 
@@ -62,7 +65,7 @@ flowchart LR
 
 ## Evaluation and monitoring (LangSmith)
 
-- **Tracing:** every turn is one LangSmith trace tagged with tenant, conversation, channel, model and prompt version, with a fixed `run_id` stored on the message.
+- **Tracing:** every turn is one LangSmith trace tagged with tenant, conversation, channel, model and prompt version, with a fixed `run_id` stored on the message. The `conversation_id` metadata groups each chat into one LangSmith **thread**, so a whole conversation reads in order.
 - **User feedback:** thumbs up/down in the widget calls `create_feedback` on that exact run. The Inbox can filter "rated unhelpful" conversations, which shows where the knowledge base has gaps.
 - **Golden dataset:** [`backend/evals/dataset.json`](backend/evals/dataset.json) holds 32 cases across knowledge, orders, refunds, escalation, guardrails and tenant isolation. Each case is scored on **tool selection** (right tools called, forbidden tools not called) and **answer content** (required facts present, forbidden claims absent).
 - **CI gate:** [`evals.yml`](.github/workflows/evals.yml) runs the dataset on every PR that touches agent code, logs a LangSmith experiment, and fails the PR below the thresholds.
@@ -85,7 +88,31 @@ PR ──► CI: ruff + mypy + pytest (Postgres+pgvector service) │ eslint + t
 main ──► CI ──► Deploy: build API image ► push to GHCR ► Render deploy hook (exact image) ► /health smoke test ► Vercel
 ```
 
-Migrations run when the container starts. Vercel's own Git deploys are switched off for `main` ([`vercel.json`](frontend/vercel.json)), so the dashboard ships only after CI passes and the new API is healthy; pull requests still get Vercel preview URLs. Deploy steps are skipped until their secrets exist. See [docs/DEPLOY.md](docs/DEPLOY.md).
+Migrations run when the container starts. Vercel's own Git deploys are switched off for `main` ([`vercel.json`](frontend/vercel.json)), so the dashboard ships only after CI passes and the new API is healthy; pull requests still get Vercel preview URLs. Deploy steps are skipped until their secrets exist. The Vercel job also refuses to ship a build that doesn't contain the API address, so the dashboard can never call its own domain by mistake. See [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Production deployment
+
+```mermaid
+flowchart LR
+    Shop["Store website<br/>www.roohandclay.in"] -->|"embed.js, widget iframe"| V
+    Owner["Business owner"] --> V["Vercel<br/>dashboard and widget"]
+    V -->|"REST + SSE"| R["Render<br/>FastAPI container from GHCR"]
+    R --> N[("Neon PostgreSQL + pgvector<br/>data, vectors, workflow checkpoints")]
+    R --> M["Groq gpt-oss-120b<br/>Gemini 2.5 Flash fallback"]
+    R --> E["Gemini embeddings"]
+    R --> L["LangSmith<br/>traces, threads, feedback"]
+```
+
+| Piece | Service |
+|---|---|
+| Dashboard and chat widget | **Vercel**: [supportops-copilot-delta.vercel.app](https://supportops-copilot-delta.vercel.app/playground) |
+| API | **Render** free web service, running the Docker image CI pushed to GHCR. It sleeps after 15 minutes idle, so the first reply after that takes about a minute. |
+| Database | **Neon** PostgreSQL with pgvector (application data, embeddings and the refund workflow's checkpoints) |
+| Models | **Groq** `openai/gpt-oss-120b`, falling back to **Gemini** `gemini-2.5-flash`; embeddings by `gemini-embedding-001` |
+| Observability | **LangSmith** (traces, threads, feedback, eval experiments) |
+| First customer | **[Rooh & Clay](https://www.roohandclay.in)**, whose storefront loads the widget on every page |
+
+All of it runs on free tiers.
 
 ## Run it locally (Windows, no Docker needed)
 
@@ -125,13 +152,13 @@ Groq is the primary because its free tier allows 1,000 requests a day (8,000 tok
 
 ```powershell
 cd backend
-.venv\Scripts\python -m pytest -q          # 29 tests against a real Postgres (TEST_DATABASE_URL)
+.venv\Scripts\python -m pytest -q          # 31 tests against a real Postgres (TEST_DATABASE_URL)
 .venv\Scripts\python -m evals.run_evals    # golden dataset (re-seeds demo tenants in DATABASE_URL)
 cd ..\frontend
-npm run lint; npm run typecheck; npm test; npm run build
+npm run lint; npm run typecheck; npm test; npm run build   # 10 component tests (Vitest)
 ```
 
-The backend tests cover auth, tenant isolation, hybrid retrieval, order verification, the full refund approval flow resuming from the checkpointer, SSE streaming, guardrails, feedback and analytics.
+The backend tests cover auth, tenant isolation, hybrid retrieval, order verification, the full refund approval flow resuming from the checkpointer, SSE streaming, guardrails, feedback, analytics and the eval scorer. The frontend tests cover shared components and the dashboard links.
 
 ## MCP server (ops tools for Claude Desktop / Cursor)
 
@@ -159,8 +186,15 @@ Then ask: *"Which orders are paid but not shipped, and which answers did custome
 Settings > Website chat widget gives a one-line snippet:
 
 ```html
-<script src="https://YOUR-DASHBOARD/embed.js" data-widget-key="wk_..." async></script>
+<script src="https://YOUR-DASHBOARD/embed.js" data-widget-key="wk_..." data-color="#B5532F" async></script>
 ```
+
+- `data-widget-key` identifies the business. It is public by design (it sits in the page source): the widget only talks to the agent, which verifies the customer's phone number before showing an order and needs the owner's approval for any refund.
+- `data-color` (optional) sets the bubble colour to match the store.
+- A store with a Content-Security-Policy must allow the dashboard origin in `script-src` (for `embed.js`) and `frame-src` (for the chat window).
+- Before adding it to a real site, preview the widget on a sample store page: `https://YOUR-DASHBOARD/demo-store.html?key=wk_...`.
+
+[Rooh & Clay's integration](https://github.com/shinewithsachin/rooh-and-clay/blob/main/frontend/src/supportChat.ts) is a working example: it loads the widget only when the build sets the dashboard URL and widget key, and its [`vercel.json`](https://github.com/shinewithsachin/rooh-and-clay/blob/main/frontend/vercel.json) shows the CSP.
 
 ## Project structure
 
